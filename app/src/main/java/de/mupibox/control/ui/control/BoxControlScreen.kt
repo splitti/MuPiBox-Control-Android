@@ -1,5 +1,7 @@
 package de.mupibox.control.ui.control
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
+import de.mupibox.control.data.api.CompanionLinks
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +59,15 @@ fun BoxControlScreen(
     onBluetoothRefresh: () -> Unit,
 ) {
     var tts by remember { mutableStateOf("") }
+    val uriHandler = LocalUriHandler.current
+    var companionError by remember { mutableStateOf<String?>(null) }
+    val localCompanion = remember(state.box) { CompanionLinks.local(state.box) }
+    fun openCompanion(url: String) {
+        companionError = null
+        runCatching { uriHandler.openUri(url) }.onFailure {
+            companionError = "Eltern-App konnte nicht geöffnet werden."
+        }
+    }
     var slider by remember(state.volumePercent) { mutableFloatStateOf(state.volumePercent.toFloat()) }
 
     Scaffold(
@@ -70,7 +83,7 @@ fun BoxControlScreen(
         },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -173,6 +186,19 @@ fun BoxControlScreen(
                         onClick = { onSpeak(tts); tts = "" },
                         enabled = tts.isNotBlank() && !state.actionBusy,
                     ) { Text("Vorlesen") }
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Elternsteuerung", style = MaterialTheme.typography.titleMedium)
+                    Text("Profile, Zeitlimits, Ruhezeiten, Bildschirmfoto und freigegebene Befehle in der gekoppelten MuPiBox-Web-App.")
+                    Button(onClick = { openCompanion(CompanionLinks.hosted) }) { Text("Eltern-App öffnen") }
+                    if (localCompanion != null) {
+                        Button(onClick = { openCompanion(localCompanion) }) { Text("Eltern-App im lokalen WLAN") }
+                    }
+                    Text("Die Anmeldung erfolgt separat im Browser per Kopplungscode. Es werden keine Zugangsdaten übergeben.", style = MaterialTheme.typography.bodySmall)
+                    companionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             }
 
