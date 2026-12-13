@@ -13,6 +13,7 @@ class CompanionLinksTest {
         assertNull(CompanionLinks.local(BoxEndpoint(name="Box", host="user@localhost")))
         assertNull(CompanionLinks.local(BoxEndpoint(name="Box", host="localhost/path")))
         assertNull(CompanionLinks.local(BoxEndpoint(name="Box", host="8.8.8.8")))
+        assertNull(CompanionLinks.local(BoxEndpoint(name="Box", host="0172.16.0.1")))
         assertEquals("https://app.mupibox.de/", CompanionLinks.hosted)
     }
 }
